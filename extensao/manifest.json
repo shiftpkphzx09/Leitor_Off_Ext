@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Leitor Offline",
+  "version": "1.1.0",
+  "description": "Lê páginas da web em voz alta com as vozes do Leitor Offline, 100% no seu computador.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAn0oYLP3W9zlooWjCu5R1rzQWHMk5X6QBccsSKhYVO0QnM9oh34xjQPXCJO7BeYwTufid+FSNYwDlX2JCeCWvLYa+BucoYEUE5/2xXn3f6LO8dmkRhL8/QYCVLNtO9Wqxz696XeGnl+vEsMZx6OLkzVMKx2z92FygV40gXI7bJMriOzAqRqUmJvNXaHWE+o9wyPCxB+DBlLst0A3yr2gh3f9CX6rBAbzmy/OU1sb5Ij57xeql6tQoEXy1GcNiOoitmM1NlMT2eomxjU+7241VeaemvSSGys049XlbrsGuKyMXd5cL8atZLTMfI4yrwxKytVgR2nt5IGHK2ZVcmh0AiwIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "contextMenus",
+    "storage",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Ler esta página em voz alta (Alt+Shift+L)",
+    "default_icon": {
+      "16": "icons/16.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "options_page": "options.html",
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+L"
+      },
+      "description": "Ler a página (ou o texto selecionado)"
+    }
+  }
+}

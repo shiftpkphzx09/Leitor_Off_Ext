@@ -1,0 +1,9 @@
+{
+  "name": "com.leitor_offline.host",
+  "description": "Leitor Offline",
+  "path": "C:\\Users\\Pichau\\Desktop\\leitor-offline - Copia\\nativo\\leitor_host.bat",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://ahlmjhblhblekacfihhajfboiakiacel/"
+  ]
+}

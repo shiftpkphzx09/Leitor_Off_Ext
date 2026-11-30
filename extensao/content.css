@@ -1,0 +1,7 @@
+/* Destaques do Leitor Offline (CSS Custom Highlight API: não altera o HTML da página) */
+::highlight(leitor-frase) { background-color: rgba(79, 93, 245, .20); }
+::highlight(leitor-palavra) { background-color: rgba(79, 93, 245, .48); color: inherit; }
+@media (prefers-color-scheme: dark) {
+  ::highlight(leitor-frase) { background-color: rgba(123, 136, 255, .26); }
+  ::highlight(leitor-palavra) { background-color: rgba(123, 136, 255, .55); }
+}

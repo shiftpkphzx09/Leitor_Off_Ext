@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Leitor Offline — opções</title>
+<style>
+:root{--bg:#f7f8fb;--surface:#fff;--text:#1c2033;--muted:#6b7089;--line:#e3e6ef;--accent:#4f5df5;--ink:#fff;--ok:#1e8e3e;--danger:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#12141f;--surface:#1b1e2d;--text:#e8eaf4;--muted:#9aa0bd;--line:#2b2f45;--accent:#7b88ff;--ink:#10122a;--ok:#5bd17a;--danger:#ff7b6b}}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:40px auto;padding:0 16px}
+h1{font-size:22px;margin:0 0 4px}
+p{color:var(--muted);margin:0 0 20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+label{display:block;font-weight:600;margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input{flex:1;min-width:200px;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+button{font:inherit;border:0;border-radius:9px;padding:8px 14px;background:var(--accent);color:var(--ink);font-weight:600;cursor:pointer}
+button.sec{background:transparent;color:var(--text);border:1px solid var(--line)}
+#msg{margin-top:12px;min-height:1.5em}
+.ok{color:var(--ok)} .err{color:var(--danger)}
+ul{color:var(--muted);padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Leitor Offline</h1>
+  <p>A extensão usa as vozes do programa Leitor Offline. Se ele estiver fechado, a extensão o abre sozinha (depois de rodar o instalar-extensao.bat uma vez).</p>
+  <div class="card">
+    <label for="server">Endereço do programa</label>
+    <div class="row">
+      <input id="server" type="url" placeholder="http://127.0.0.1:5005" spellcheck="false">
+      <button id="save">Salvar</button>
+      <button id="test" class="sec">Testar conexão</button>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+  </div>
+  <ul>
+    <li>Clique no ícone da extensão (ou <b>Alt+Shift+L</b>) para ler a página. Com um texto selecionado, lê só a seleção.</li>
+    <li>Botão direito → “Ler seleção em voz alta” / “Ler esta página em voz alta”.</li>
+    <li><b>Alt + clique</b> num trecho para começar a ler a partir dele.</li>
+    <li>A extensão lembra onde você parou em cada página.</li>
+    <li>Para a extensão abrir o programa sozinha, rode <b>instalar-extensao.bat</b> uma vez (na pasta do Leitor Offline).</li>
+    <li>O atalho pode ser trocado em <code>chrome://extensions/shortcuts</code>.</li>
+  </ul>
+</main>
+<script src="options.js"></script>
+</body>
+</html>

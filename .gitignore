@@ -1,0 +1,11 @@
+# Ambiente / cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Modelos (baixados por baixar_modelos.py)
+models/
+
+# Dados pessoais (biblioteca, exportações)
+dados/

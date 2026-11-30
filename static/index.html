@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leitor Offline</title>
+<style>
+:root{
+  --bg:#f7f8fb; --surface:#ffffff; --text:#1c2033; --muted:#6b7089; --line:#e3e6ef;
+  --accent:#4f5df5; --accent-ink:#ffffff; --accent-soft:rgba(79,93,245,.13); --word:rgba(79,93,245,.34);
+  --danger:#c0392b; --shadow:0 8px 30px rgba(28,32,51,.12);
+}
+:root[data-theme="dark"]{
+  --bg:#12141f; --surface:#1b1e2d; --text:#e8eaf4; --muted:#9aa0bd; --line:#2b2f45;
+  --accent:#7b88ff; --accent-ink:#10122a; --accent-soft:rgba(123,136,255,.17); --word:rgba(123,136,255,.42);
+  --danger:#ff7b6b; --shadow:0 8px 30px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+button,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--surface)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.01em}
+.logo i{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
+.logo svg{width:18px;height:18px;fill:var(--accent-ink)}
+#title{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.tool{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.tool:hover{border-color:var(--accent)}
+.tool[disabled]{opacity:.45;cursor:default}
+main{flex:1;overflow:auto;scroll-behavior:smooth;position:relative}
+@media (prefers-reduced-motion:reduce){main{scroll-behavior:auto}}
+.banner{margin:14px auto 0;max-width:760px;display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;font-size:14px}
+.banner.err{background:transparent;border-color:var(--danger);color:var(--danger)}
+.banner[hidden]{display:none}
+.banner button{border:0;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:6px 12px;font-weight:600}
+.banner .x{background:transparent;color:inherit;padding:4px 8px;font-size:18px;line-height:1}
+/* tela inicial */
+#home{max-width:760px;margin:0 auto;padding:36px 20px 140px}
+#home h1{font-size:30px;letter-spacing:-.02em;margin:0 0 6px}
+#home p.lead{color:var(--muted);margin:0 0 22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px}
+#paste{width:100%;min-height:210px;resize:vertical;border:0;background:transparent;font-size:17px;line-height:1.6;outline:none}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.row .spacer{flex:1}
+.primary{border:0;background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:11px 20px;font-weight:700;font-size:16px}
+.primary:hover{filter:brightness(1.07)}
+#drop{margin-top:16px;border:2px dashed var(--line);border-radius:18px;padding:26px;text-align:center;color:var(--muted);transition:.15s}
+#drop.over{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+#drop b{color:var(--text)}
+#drop button{margin-top:8px}
+.formats{font-size:13px;margin-top:6px}
+/* leitura */
+#reader{max-width:740px;margin:0 auto;padding:30px 20px 170px;font-size:var(--fs,20px);line-height:1.8}
+#reader p{margin:0 0 1.05em}
+#reader p.h{font-weight:700;font-size:1.15em;margin-top:1.4em;line-height:1.4}
+.s{border-radius:6px;cursor:pointer;padding:1px 0;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background .15s}
+.s:hover{background:var(--accent-soft)}
+.s.cur{background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-soft)}
+.w.cur{background:var(--word);border-radius:4px}
+.pg{margin:1.6em 0 .8em;color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.pg::after{content:"";flex:1;height:1px;background:var(--line)}
+[hidden]{display:none!important}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 80%,transparent);z-index:5}
+.spin{width:34px;height:34px;border:4px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* player */
+#player{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -8px 30px rgba(28,32,51,.08);padding:10px 20px 14px}
+.pbar{max-width:900px;margin:0 auto}
+.seek{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
+.seek input{flex:1;accent-color:var(--accent);height:22px}
+.controls{display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap}
+.controls .grow{flex:1}
+.ic{border:0;background:transparent;width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.ic:hover{background:var(--accent-soft)}
+.ic svg{width:24px;height:24px;fill:var(--text)}
+.ic[disabled]{opacity:.35;cursor:default}
+#play{width:56px;height:56px;background:var(--accent)}
+#play:hover{background:var(--accent);filter:brightness(1.08)}
+#play svg{fill:var(--accent-ink);width:28px;height:28px}
+.ctl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.ctl select{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:7px 8px;max-width:220px}
+#status{font-size:12px;color:var(--muted);min-width:90px;text-align:right}
+#status.busy::before{content:"";display:inline-block;width:9px;height:9px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin-right:6px;animation:sp .8s linear infinite}
+/* recentes */
+#recent{margin:0 0 26px}
+#btn-more{margin-top:8px}
+#recent h2{font-size:13px;color:var(--muted);font-weight:700;margin:0 0 10px;text-transform:uppercase;letter-spacing:.07em}
+#recent-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rec{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 8px 10px 14px}
+.rec:hover{border-color:var(--accent)}
+.rec .open{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:0;display:flex;flex-direction:column;gap:5px}
+.rec .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .m{font-size:12px;color:var(--muted)}
+.rec .pb{height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.rec .pb i{display:block;height:100%;background:var(--accent)}
+.rec .del{border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;width:34px;height:34px;border-radius:50%;flex:none}
+.rec .del:hover{background:var(--accent-soft);color:var(--text)}
+/* exportação */
+#banner-export{flex-wrap:wrap}
+#banner-export .xbar{flex-basis:100%;height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+#banner-export .xbar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+@media (max-width:640px){header{padding:10px 12px}.logo span{display:none}#reader,#home{padding-left:16px;padding-right:16px}.ctl select{max-width:150px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></i><span>Leitor Offline</span></div>
+  <div id="title"></div>
+  <button class="tool" id="btn-mp3" hidden title="Gerar um arquivo MP3 com a leitura do documento inteiro">⤓ MP3</button>
+  <button class="tool" id="btn-new" hidden>Novo texto</button>
+  <button class="tool" id="btn-fs-" title="Diminuir letra" aria-label="Diminuir letra">A−</button>
+  <button class="tool" id="btn-fs+" title="Aumentar letra" aria-label="Aumentar letra">A+</button>
+  <button class="tool" id="btn-theme" title="Alternar tema claro/escuro" aria-label="Alternar tema"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+</header>
+
+<main id="main">
+  <div id="banner-engine" class="banner err" hidden></div>
+  <div id="banner-export" class="banner" hidden><span id="export-text"></span><span><button id="export-action"></button> <button class="x" id="export-x" aria-label="Dispensar">×</button></span><div class="xbar"><i id="export-bar"></i></div></div>
+  <div id="banner-hint" class="banner" hidden><span id="hint-text"></span><span><button id="hint-ok"></button> <button class="x" id="hint-x" aria-label="Dispensar">×</button></span></div>
+
+  <section id="home">
+    <h1>O que você quer ouvir?</h1>
+    <p class="lead">Cole um texto ou abra um PDF. Tudo é lido no seu computador, sem internet.</p>
+    <section id="recent" hidden>
+      <h2>Continuar lendo</h2>
+      <ul id="recent-list"></ul>
+      <button class="tool" id="btn-more" type="button" hidden>Mostrar mais</button>
+    </section>
+    <div class="card">
+      <textarea id="paste" placeholder="Cole ou digite seu texto aqui…" aria-label="Texto para ler"></textarea>
+      <div class="row">
+        <button class="tool" id="btn-sample" type="button">Usar texto de exemplo</button>
+        <span class="spacer"></span>
+        <button class="primary" id="btn-read" type="button">▶ Ler em voz alta</button>
+      </div>
+    </div>
+    <div id="drop">
+      <div><b>Arraste um arquivo aqui</b> ou</div>
+      <button class="tool" id="btn-file" type="button">Escolher arquivo…</button>
+      <div class="formats">PDF (inclusive escaneado), DOCX, TXT, MD, HTML e imagens com texto</div>
+      <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.markdown,.html,.htm,.text,.png,.jpg,.jpeg,.bmp,.tif,.tiff,.gif,.webp" hidden>
+    </div>
+
+  </section>
+
+  <article id="reader" hidden aria-live="off"></article>
+  <div id="loading" hidden><div style="text-align:center"><div class="spin"></div><div id="loading-text">Lendo documento…</div></div></div>
+</main>
+
+<footer id="player">
+  <div class="pbar">
+    <div class="seek">
+      <span id="pos">0%</span>
+      <input type="range" id="seek" min="0" max="0" value="0" aria-label="Posição na leitura" disabled>
+      <span id="left">–</span>
+    </div>
+    <div class="controls">
+      <button class="ic" id="prev" aria-label="Frase anterior" title="Frase anterior (←)" disabled><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+      <button class="ic" id="play" aria-label="Ler" title="Ler / pausar (Espaço)" disabled><svg viewBox="0 0 24 24" id="play-ico"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="ic" id="next" aria-label="Próxima frase" title="Próxima frase (→)" disabled><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6zM16 6h2v12h-2z"/></svg></button>
+      <span id="status" aria-live="polite"></span>
+      <span class="grow"></span>
+      <label class="ctl">Velocidade
+        <select id="speed" aria-label="Velocidade">
+          <option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option>
+          <option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option>
+        </select>
+      </label>
+      <label class="ctl">Voz <select id="voice" aria-label="Voz"></select></label>
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const AHEAD = 3;               // quantas frases preparar à frente
+const GAP_SENTENCE = 90, GAP_PARAGRAPH = 380;   // pausas naturais (ms)
+const ICON_PLAY = "M8 5v14l11-7z", ICON_PAUSE = "M6 5h4v14H6zm8 0h4v14h-4z";
+
+const S = { doc: null, segs: [], idx: 0, playing: false, gen: 0, voices: [], voice: null, speed: 1,
+            cps: 15, underruns: 0, hintDismissed: new Set(), engineReady: false, features: {} };
+window.leitor = S;   // útil para testes automáticos
+
+function store(k, v){ try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} }
+function load(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+
+/* ------------------------------------------------------------ tema e fonte */
+function applyTheme(t){ document.documentElement.dataset.theme = t; store("theme", t); }
+applyTheme(load("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("btn-theme").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+let fs = parseInt(load("fs") || "20", 10);
+function applyFs(){ document.documentElement.style.setProperty("--fs", fs + "px"); store("fs", fs); }
+applyFs();
+$("btn-fs+").onclick = () => { fs = Math.min(36, fs + 2); applyFs(); };
+$("btn-fs-").onclick = () => { fs = Math.max(14, fs - 2); applyFs(); };
+
+/* ------------------------------------------------------------ vozes e estado do motor */
+async function init(){
+  try {
+    const [st, vs] = await Promise.all([fetch("/api/status").then(r => r.json()), fetch("/api/voices").then(r => r.json())]);
+    S.engineReady = st.ready; S.voices = vs; S.features = st.features || {};
+    if (!st.ready || !vs.length){
+      const b = $("banner-engine"); b.hidden = false;
+      b.textContent = st.error || "Nenhuma voz instalada. Rode: python baixar_modelos.py";
+    }
+    fillVoices();
+    loadRecent();
+    const cur = await fetch("/api/export/current").then(r => r.json()).catch(() => null);
+    if (cur) trackExport(cur);   // exportação que continuou rodando com a página fechada
+  } catch(e){
+    const b = $("banner-engine"); b.hidden = false; b.textContent = "Não consegui falar com o servidor local. Ele ainda está aberto?";
+  }
+}
+function fillVoices(){
+  const sel = $("voice"); sel.textContent = "";
+  const groups = new Map();
+  for (const v of S.voices){
+    const label = v.engine === "piper" ? `${v.language} · rápidas` : `${v.language}${v.lang === "pt-br" ? " · naturais" : ""}`;
+    if (!groups.has(label)) { const g = document.createElement("optgroup"); g.label = label; groups.set(label, g); sel.appendChild(g); }
+    const o = document.createElement("option"); o.value = v.id;
+    o.textContent = `${v.name} (${v.gender === "F" ? "feminina" : "masculina"})`;
+    groups.get(label).appendChild(o);
+  }
+  const saved = load("voice");
+  S.voice = S.voices.some(v => v.id === saved) ? saved : (S.voices[0] && S.voices[0].id);
+  if (S.voice) sel.value = S.voice;
+  const sp = load("speed"); if (sp && [...$("speed").options].some(o => o.value === sp)) { $("speed").value = sp; S.speed = parseFloat(sp); }
+}
+const voiceInfo = (id) => S.voices.find(v => v.id === id);
+
+$("voice").onchange = () => { S.voice = $("voice").value; store("voice", S.voice); restartCurrent(); };
+$("speed").onchange = () => { S.speed = parseFloat($("speed").value); store("speed", $("speed").value); restartCurrent(); };
+
+/* ------------------------------------------------------------ carregar documento */
+function showLoading(text){ $("loading-text").textContent = text || "Lendo documento…"; $("loading").hidden = false; }
+function hideLoading(){ $("loading").hidden = true; }
+function showError(msg){ const b = $("banner-engine"); b.hidden = false; b.textContent = msg; setTimeout(() => { if (S.engineReady) b.hidden = true; }, 7000); }
+
+async function parseRequest(init, slowText){
+  showLoading();
+  const slow = slowText ? setTimeout(() => { $("loading-text").textContent = slowText; }, 2500) : null;
+  try {
+    const r = await fetch("/api/parse", init);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.erro || "Não foi possível ler o conteúdo.");
+    openDocument(j);
+  } catch(e){ showError(e.message); } finally { clearTimeout(slow); hideLoading(); }
+}
+$("btn-read").onclick = () => {
+  const text = $("paste").value;
+  if (!text.trim()){ showError("Cole um texto primeiro (ou escolha um arquivo)."); return; }
+  parseRequest({ method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ text }) });
+};
+function sendFile(file){
+  if (!file) return;
+  const fd = new FormData(); fd.append("file", file, file.name);
+  parseRequest({ method: "POST", body: fd }, "Ainda lendo… páginas escaneadas e imagens passam por reconhecimento de texto (OCR), o que pode levar alguns segundos por página.");
+}
+$("btn-file").onclick = () => $("file").click();
+$("file").onchange = (e) => { sendFile(e.target.files[0]); e.target.value = ""; };
+const drop = $("drop");
+for (const ev of ["dragenter","dragover"]) window.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); });
+for (const ev of ["dragleave","drop"]) window.addEventListener(ev, e => { e.preventDefault(); if (ev === "drop" || e.target === document.documentElement) drop.classList.remove("over"); });
+window.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) sendFile(f); });
+$("btn-sample").onclick = () => {
+  $("paste").value = "A leitura em voz alta ajuda a estudar, revisar textos e descansar os olhos.\n\nEste programa funciona totalmente no seu computador. O Dr. Silva pagou R$ 1.250,50 por 3,5 kg de livros, e depois disse: “Vale cada centavo!”\n\nExperimente mudar a velocidade e a voz. Clique em qualquer frase para começar a ouvir a partir dela.";
+};
+$("btn-new").onclick = () => { flushProgress(); stop(true); S.doc = null; S.segs = []; $("btn-mp3").hidden = true; loadRecent();
+  $("seek").value = 0; $("seek").max = 0; $("pos").textContent = "0%"; $("left").textContent = "–"; $("banner-hint").hidden = true; $("reader").hidden = true; $("home").hidden = false; $("btn-new").hidden = true; $("title").textContent = ""; setControlsEnabled(false); $("main").scrollTo(0, 0); };
+
+function openDocument(doc){
+  stop(true);
+  S.doc = doc; S.segs = []; S.idx = 0;
+  const reader = $("reader"); reader.textContent = "";
+  let lastPage = null, i = 0;
+  doc.paragraphs.forEach((p, pi) => {
+    if (p.page && p.page !== lastPage){ const d = document.createElement("div"); d.className = "pg"; d.textContent = `Página ${p.page}`; reader.appendChild(d); lastPage = p.page; }
+    const el = document.createElement("p");
+    if (p.sentences.length === 1 && p.sentences[0].length < 70 && !/[.!?…:;,]$/.test(p.sentences[0])) el.className = "h";
+    p.sentences.forEach((text, si) => {
+      const sp = document.createElement("span"); sp.className = "s"; sp.dataset.i = i; sp.textContent = text;
+      el.appendChild(sp); el.appendChild(document.createTextNode(" "));
+      S.segs.push({ text, pi, si, el: sp, last: si === p.sentences.length - 1 });
+      i++;
+    });
+    reader.appendChild(el);
+  });
+  $("home").hidden = true; reader.hidden = false; $("btn-new").hidden = false; $("btn-mp3").hidden = !S.features.mp3;
+  $("title").textContent = (doc.title || "") + (doc.stats.pages ? ` · ${doc.stats.pages} págs.` : "");
+  const seek = $("seek"); seek.max = Math.max(0, S.segs.length - 1); seek.value = 0;
+  setControlsEnabled(S.engineReady && S.voices.length > 0);
+  $("main").scrollTo(0, 0);
+  const resume = doc.progress && doc.progress.idx > 0 && doc.progress.idx < S.segs.length - 1 ? doc.progress.idx : 0;
+  setCurrent(resume, false);
+  updateProgress();
+  const langHint = suggestLanguage();
+  if (resume){
+    S.segs[resume].el.scrollIntoView({ block: "center" });
+    if (!langHint) showHint("resume:" + doc.id, `Continuando de onde você parou (${Math.round(resume / S.segs.length * 100)}%).`, "Voltar ao início",
+      () => { setCurrent(0); $("main").scrollTo(0, 0); });
+  } else if (doc.ocr && !langHint){
+    showHint("ocr", "Texto reconhecido por OCR (página escaneada ou imagem): pode conter alguns erros.", "Entendi", () => {});
+  }
+}
+$("reader").addEventListener("click", (e) => {
+  const t = e.target.closest(".s, .w"); if (!t) return;
+  const sp = t.closest(".s"); play(parseInt(sp.dataset.i, 10));
+});
+
+function setControlsEnabled(on){ for (const id of ["play","prev","next","seek"]) $(id).disabled = !on; }
+
+/* ------------------------------------------------------------ síntese com pré-carregamento */
+const cache = new Map();   // chave -> {promise, ctrl, url}
+const keyFor = (i) => `${S.voice}|${S.speed}|${i}`;
+function fetchSeg(i){
+  const key = keyFor(i);
+  let e = cache.get(key);
+  if (e) return e;
+  const ctrl = new AbortController();
+  e = { ctrl, url: null, ready: false };
+  e.promise = fetch("/api/tts", { method: "POST", signal: ctrl.signal, headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ text: S.segs[i].text, voice: S.voice, speed: S.speed }) })
+    .then(async r => { if (!r.ok) { let m = "Falha na síntese de voz."; try { m = (await r.json()).erro || m; } catch(_){} throw new Error(m); }
+                       const blob = await r.blob(); e.url = URL.createObjectURL(blob); e.ready = true; return e.url; });
+  e.promise.catch(() => cache.delete(key));
+  cache.set(key, e);
+  return e;
+}
+function prefetch(from){
+  for (let k = from; k < Math.min(S.segs.length, from + AHEAD + 1); k++) fetchSeg(k);
+  for (const [key, e] of cache){   // descarta o que ficou longe da posição atual
+    const i = parseInt(key.slice(key.lastIndexOf("|") + 1), 10);
+    if (i < from - 2 || i > from + AHEAD + 2){ e.ctrl.abort(); if (e.url) URL.revokeObjectURL(e.url); cache.delete(key); }
+  }
+}
+function clearCache(){ for (const e of cache.values()){ e.ctrl.abort(); if (e.url) URL.revokeObjectURL(e.url); } cache.clear(); }
+
+/* ------------------------------------------------------------ player */
+const audio = new Audio();
+S.audio = audio;
+let gapTimer = null, raf = 0, curWords = null, curWordIdx = -1;
+
+function setStatus(text, busy){ const s = $("status"); s.textContent = text || ""; s.classList.toggle("busy", !!busy); }
+function setPlayIcon(playing){ $("play-ico").firstElementChild.setAttribute("d", playing ? ICON_PAUSE : ICON_PLAY); $("play").setAttribute("aria-label", playing ? "Pausar" : "Ler"); }
+
+function unwrapWords(){
+  if (!curWords) return;
+  const { el, text } = curWords; el.textContent = text; curWords = null; curWordIdx = -1;
+}
+function setCurrent(i, scroll = true){
+  unwrapWords();
+  const prev = document.querySelector(".s.cur"); if (prev) prev.classList.remove("cur");
+  S.idx = i;
+  const seg = S.segs[i]; if (!seg) return;
+  seg.el.classList.add("cur");
+  $("seek").value = i;
+  if (scroll) keepInView(seg.el);
+  updateProgress();
+  saveProgress();
+}
+
+/* ------------------------------------------------------------ lembrar onde parou */
+let progressTimer = null, progressPending = null;
+function saveProgress(){
+  if (!S.doc || !S.doc.id) return;
+  progressPending = { id: S.doc.id, idx: S.idx };
+  clearTimeout(progressTimer);
+  progressTimer = setTimeout(flushProgress, 1500);
+}
+function flushProgress(beacon){
+  clearTimeout(progressTimer);
+  const p = progressPending; progressPending = null;
+  if (!p) return;
+  const url = `/api/library/${p.id}/progress`, body = JSON.stringify({ idx: p.idx });
+  if (beacon === true && navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
+  else fetch(url, { method: "POST", headers: {"Content-Type": "application/json"}, body }).catch(() => {});
+}
+window.addEventListener("pagehide", () => flushProgress(true));
+
+async function loadRecent(){
+  let list = [];
+  try { list = await fetch("/api/library").then(r => r.json()); } catch(e){ return; }
+  const ul = $("recent-list"); ul.textContent = "";
+  $("recent").hidden = !list.length;
+  $("btn-more").hidden = list.length <= 3 || S.showAllRecent;
+  $("btn-more").onclick = () => { S.showAllRecent = true; loadRecent(); };
+  for (const m of list.slice(0, S.showAllRecent ? 30 : 3)){
+    const pct = m.total ? Math.round(m.idx / m.total * 100) : 0;
+    const li = document.createElement("li"); li.className = "rec";
+    const open = document.createElement("button"); open.className = "open"; open.type = "button";
+    const t = document.createElement("span"); t.className = "t"; t.textContent = m.title;
+    const meta = document.createElement("span"); meta.className = "m";
+    meta.textContent = `${pct ? pct + "% lido" : "Não iniciado"}${m.pages ? ` · ${m.pages} págs.` : ""} · ${fmtWhen(m.opened)}`;
+    const pb = document.createElement("span"); pb.className = "pb";
+    const fill = document.createElement("i"); fill.style.width = pct + "%"; pb.appendChild(fill);
+    open.append(t, meta, pb);
+    open.onclick = () => openFromLibrary(m.id);
+    const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.textContent = "×";
+    del.title = "Remover da lista"; del.setAttribute("aria-label", `Remover ${m.title} da lista`);
+    del.onclick = async () => { await fetch(`/api/library/${m.id}`, { method: "DELETE" }).catch(() => {}); loadRecent(); };
+    li.append(open, del); ul.appendChild(li);
+  }
+}
+function fmtWhen(ts){
+  const d = new Date(ts * 1000), now = new Date();
+  const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+  const hm = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  return days === 0 ? `hoje, ${hm}` : days === 1 ? `ontem, ${hm}` : d.toLocaleDateString("pt-BR");
+}
+async function openFromLibrary(id){
+  showLoading("Abrindo…");
+  try {
+    const r = await fetch(`/api/library/${id}`); const j = await r.json();
+    if (!r.ok) throw new Error(j.erro || "Não consegui abrir.");
+    openDocument(j);
+  } catch(e){ showError(e.message); loadRecent(); } finally { hideLoading(); }
+}
+
+/* ------------------------------------------------------------ exportar MP3 */
+let exportJob = null, exportTimer = null;
+function fmtDur(secs){
+  secs = Math.max(0, Math.round(secs));
+  if (secs < 60) return `${secs} s`;
+  if (secs < 3600) return `${Math.round(secs / 60)} min`;
+  return `${Math.floor(secs / 3600)} h ${Math.round((secs % 3600) / 60)} min`;
+}
+$("btn-mp3").onclick = async () => {
+  if (!S.doc || !S.segs.length) return;
+  if (exportJob && exportJob.state === "running"){ showError("Já existe um MP3 sendo gerado."); return; }
+  const body = { segments: S.segs.map(s => ({ text: s.text, last: s.last })), voice: S.voice, speed: S.speed, title: S.doc.title };
+  try {
+    const r = await fetch("/api/export", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok){ showError(j.erro || "Não consegui iniciar a exportação."); if (j.job) trackExport(j.job); return; }
+    trackExport(j);
+  } catch(e){ showError("Não consegui falar com o servidor local."); }
+};
+function trackExport(job){
+  exportJob = job; renderExport();
+  clearInterval(exportTimer);
+  if (job.state === "running") exportTimer = setInterval(pollExport, 1000);
+}
+async function pollExport(){
+  try {
+    const r = await fetch(`/api/export/${exportJob.id}`);
+    if (!r.ok){ clearInterval(exportTimer); $("banner-export").hidden = true; return; }
+    const was = exportJob.state;
+    exportJob = await r.json(); renderExport();
+    if (exportJob.state !== "running"){
+      clearInterval(exportTimer);
+      if (was === "running" && exportJob.state === "done") location.href = `/api/export/${exportJob.id}/arquivo`;
+    }
+  } catch(e){}
+}
+function renderExport(){
+  const j = exportJob, b = $("banner-export"), act = $("export-action");
+  b.hidden = false; b.classList.toggle("err", j.state === "error");
+  const pct = j.total ? Math.floor(j.done / j.total * 100) : 0;
+  $("export-bar").style.width = (j.state === "done" ? 100 : pct) + "%";
+  act.hidden = false;
+  if (j.state === "running"){
+    $("export-text").textContent = `Gerando MP3 de “${j.title}”: ${pct}%` + (j.eta ? ` · faltam ~${fmtDur(j.eta)}` : "") + " (a leitura em voz alta fica mais lenta enquanto isso)";
+    act.textContent = "Cancelar";
+    act.onclick = () => fetch(`/api/export/${j.id}/cancel`, { method: "POST" }).then(pollExport);
+  } else if (j.state === "done"){
+    $("export-text").textContent = `MP3 pronto: ${j.filename} (${fmtDur(j.duration)} de áudio). Ele foi para a pasta de downloads.`;
+    act.textContent = "Baixar de novo";
+    act.onclick = () => { location.href = `/api/export/${j.id}/arquivo`; };
+  } else {
+    $("export-text").textContent = j.state === "cancelled" ? "Exportação cancelada." : `Falha ao gerar o MP3: ${j.error}`;
+    act.hidden = true;
+  }
+  $("export-x").onclick = () => { b.hidden = true; };
+}
+let userScrolledAt = 0;
+$("main").addEventListener("wheel", () => userScrolledAt = Date.now(), { passive: true });
+$("main").addEventListener("touchmove", () => userScrolledAt = Date.now(), { passive: true });
+function keepInView(el){
+  if (Date.now() - userScrolledAt < 2500) return;
+  const m = $("main"), r = el.getBoundingClientRect(), mr = m.getBoundingClientRect();
+  const margin = 120;
+  if (r.top < mr.top + margin || r.bottom > mr.bottom - margin - 90){
+    const delta = (r.top - mr.top) - mr.height * 0.33;
+    m.scrollTo({ top: m.scrollTop + delta, behavior: Math.abs(delta) > 2500 ? "instant" : "smooth" });
+  }
+}
+function wrapWords(seg){
+  const el = seg.el, text = seg.text;
+  curWords = { el, text };
+  el.textContent = "";
+  const parts = text.split(/(\s+)/);
+  const words = [];
+  for (const p of parts){
+    if (!p) continue;
+    if (/^\s+$/.test(p)) { el.appendChild(document.createTextNode(p)); continue; }
+    const w = document.createElement("span"); w.className = "w"; w.textContent = p; el.appendChild(w); words.push({ el: w, weight: p.length + 2 });
+  }
+  const total = words.reduce((a, w) => a + w.weight, 0); let acc = 0;
+  for (const w of words){ w.start = acc / total; acc += w.weight; w.end = acc / total; }
+  curWords.list = words;
+}
+function tick(){
+  if (S.playing && curWords && audio.duration > 0){
+    const f = audio.currentTime / audio.duration, list = curWords.list;
+    let k = curWordIdx < 0 ? 0 : curWordIdx;
+    while (k < list.length - 1 && f >= list[k].end) k++;
+    if (k !== curWordIdx){ if (curWordIdx >= 0) list[curWordIdx].el.classList.remove("cur"); list[k].el.classList.add("cur"); curWordIdx = k; }
+  }
+  raf = requestAnimationFrame(tick);
+}
+
+function updateProgress(){
+  const n = S.segs.length; if (!n) return;
+  $("pos").textContent = Math.round((S.idx / n) * 100) + "%";
+  let chars = 0; for (let k = S.idx; k < n; k++) chars += S.segs[k].text.length;
+  const secs = chars / Math.max(4, S.cps * S.speed);
+  $("left").textContent = secs < 60 ? "< 1 min" : secs < 3600 ? `~${Math.round(secs / 60)} min` : `~${Math.floor(secs / 3600)} h ${Math.round((secs % 3600) / 60)} min`;
+}
+
+async function play(i){
+  if (!S.segs.length || !S.voice) return;
+  i = Math.max(0, Math.min(S.segs.length - 1, i));
+  const gen = ++S.gen;
+  clearTimeout(gapTimer);
+  audio.pause();
+  S.playing = true; setPlayIcon(true);
+  setCurrent(i);
+  const entry = fetchSeg(i); prefetch(i);
+  const wasReady = entry.ready;
+  if (!wasReady) setStatus("Preparando voz…", true);
+  const started = performance.now();
+  let url;
+  try { url = await entry.promise; }
+  catch(e){ if (gen !== S.gen || e.name === "AbortError") return; stop(false); showError(e.message || "Falha na síntese de voz."); return; }
+  if (gen !== S.gen) return;
+  if (!wasReady && S.playing && performance.now() - started > 600) noteUnderrun();
+  else if (wasReady) S.underruns = 0;
+  setStatus("");
+  audio.src = url;
+  audio.playbackRate = 1;
+  wrapWords(S.segs[i]); S.segs[i].el.classList.add("cur");
+  try { await audio.play(); } catch(e){ if (gen === S.gen) { stop(false); showError("O navegador bloqueou o áudio. Clique em ▶ para ler."); } return; }
+  if (gen !== S.gen) return;
+  const dur = audio.duration;
+  if (dur > 0) S.cps = S.cps * 0.7 + (S.segs[i].text.length / (dur * S.speed)) * 0.3;
+  mediaSession();
+}
+audio.addEventListener("ended", () => {
+  if (!S.playing) return;
+  const gen = S.gen, seg = S.segs[S.idx];
+  if (S.idx >= S.segs.length - 1){ stop(false); setStatus("Fim da leitura"); setCurrent(0, true); return; }
+  gapTimer = setTimeout(() => { if (gen === S.gen && S.playing) play(S.idx + 1); }, seg.last ? GAP_PARAGRAPH : GAP_SENTENCE);
+});
+audio.addEventListener("error", () => { if (S.playing && audio.src) { stop(false); showError("Erro ao reproduzir o áudio."); } });
+
+function pause(){ S.playing = false; clearTimeout(gapTimer); audio.pause(); setPlayIcon(false); setStatus(""); }
+function resume(){ if (audio.src && audio.currentTime > 0 && !audio.ended && S.gen && S.segs[S.idx] && curWords){ S.playing = true; setPlayIcon(true); audio.play().catch(() => play(S.idx)); } else play(S.idx); }
+function stop(clear){ S.gen++; S.playing = false; clearTimeout(gapTimer); audio.pause(); setPlayIcon(false); setStatus(""); unwrapWords(); if (clear) { clearCache(); audio.removeAttribute("src"); } }
+function restartCurrent(){ clearCache(); if (S.playing) play(S.idx); }
+
+$("play").onclick = () => S.playing ? pause() : resume();
+$("prev").onclick = () => { const wasPlaying = S.playing; const t = audio.currentTime; const target = (wasPlaying && t > 2) ? S.idx : S.idx - 1; if (wasPlaying) play(target); else { setCurrent(Math.max(0, target)); } };
+$("next").onclick = () => { if (S.playing) play(S.idx + 1); else setCurrent(Math.min(S.segs.length - 1, S.idx + 1)); };
+$("seek").oninput = () => { const v = parseInt($("seek").value, 10); if (S.playing) play(v); else setCurrent(v); };
+window.addEventListener("keydown", (e) => {
+  if (!S.segs.length || ["TEXTAREA","INPUT","SELECT"].includes(document.activeElement.tagName) && !(e.target.id === "seek")) return;
+  if (e.code === "Space"){ e.preventDefault(); $("play").click(); }
+  else if (e.code === "ArrowRight"){ e.preventDefault(); $("next").click(); }
+  else if (e.code === "ArrowLeft"){ e.preventDefault(); $("prev").click(); }
+});
+function mediaSession(){
+  if (!("mediaSession" in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: (S.doc && S.doc.title) || "Leitura", artist: "Leitor Offline" });
+    navigator.mediaSession.setActionHandler("play", () => resume()); navigator.mediaSession.setActionHandler("pause", () => pause());
+    navigator.mediaSession.setActionHandler("nexttrack", () => $("next").click()); navigator.mediaSession.setActionHandler("previoustrack", () => $("prev").click());
+  } catch(e){}
+}
+
+/* ------------------------------------------------------------ dicas: voz lenta e idioma do texto */
+function showHint(id, text, button, action){
+  if (S.hintDismissed.has(id)) return;
+  $("hint-text").textContent = text; $("hint-ok").textContent = button; $("banner-hint").hidden = false;
+  $("hint-ok").onclick = () => { $("banner-hint").hidden = true; action(); };
+  $("hint-x").onclick = () => { $("banner-hint").hidden = true; S.hintDismissed.add(id); };
+}
+function noteUnderrun(){
+  S.underruns++;
+  const v = voiceInfo(S.voice);
+  if (S.underruns >= 2 && v && v.engine === "kokoro"){
+    const fast = S.voices.find(x => x.engine === "piper" && x.lang === v.lang);
+    if (fast) showHint("slow", "Esta voz está mais lenta que a leitura neste computador. A voz rápida evita pausas.", `Usar ${fast.name} (rápida)`,
+      () => { S.voice = fast.id; $("voice").value = fast.id; store("voice", fast.id); restartCurrent(); });
+  }
+}
+const STOP = {
+  "pt-br": "de a o que e do da em um para é com não uma os no se na por mais as dos como mas foi ao ele das tem à seu sua ou ser quando muito há nos já está eu também só pelo pela até isso ela entre era depois sem mesmo aos ter seus quem nas me esse eles estão você tinha foram essa num nem suas meu às minha têm numa pelos elas havia seja qual será nós".split(" "),
+  "en-us": "the of and to in is that it was for on are as with his they at be this from have or by one had not but what all were when we there can an your which their said if do will each about how up out them then she many some so these would other into has more her two like him see time could no make than first been its who now people my made over did down only way find use may water long little very after words called just where most know".split(" "),
+  "es": "de la que el en y a los se del las un por con no una su para es al lo como más pero sus le ya o este sí porque esta entre cuando muy sin sobre también me hasta hay donde quien desde todo nos durante todos uno les ni contra otros ese eso ante ellos e esto mí antes algunos qué unos yo otro otras otra él tanto esa estos mucho quienes nada muchos cual poco ella estar estas algunas algo nosotros".split(" "),
+  "fr-fr": "le la les de des du un une et en que qui dans pour pas sur au avec ce il elle est ne se sont plus par mais ou comme nous vous ils elles être avoir fait tout cette ces son sa ses leur leurs aussi entre sans très bien où même".split(" "),
+  "it": "di e il la che in un per è con non una sono le si da come ma gli i più del dei della al lo ha anche questo nel alla se o suo sua ci loro essere tra fra molto dove quando solo tutti tutto cui perché".split(" "),
+};
+function detectLang(text){
+  const words = text.toLowerCase().match(/[a-zà-ú]+/g) || []; if (words.length < 30) return null;
+  const best = { lang: null, score: 0 };
+  for (const [lang, list] of Object.entries(STOP)){
+    const set = new Set(list); let hit = 0; for (const w of words) if (set.has(w)) hit++;
+    const score = hit / words.length; if (score > best.score) { best.lang = lang; best.score = score; }
+  }
+  return best.score > 0.12 ? best.lang : null;
+}
+function suggestLanguage(){
+  $("banner-hint").hidden = true;
+  const sample = S.segs.slice(0, 60).map(s => s.text).join(" ");
+  const lang = detectLang(sample), cur = voiceInfo(S.voice);
+  if (!lang || !cur || lang === cur.lang) return false;
+  const alt = S.voices.find(v => v.lang === lang && v.gender === cur.gender) || S.voices.find(v => v.lang === lang);
+  if (!alt || S.hintDismissed.has("lang:" + lang)) return false;
+  showHint("lang:" + lang, `O texto parece estar em ${alt.language}. A voz atual lê em ${cur.language}.`, `Usar ${alt.name}`,
+    () => { S.voice = alt.id; $("voice").value = alt.id; restartCurrent(); });
+  return true;
+}
+
+setControlsEnabled(false); setPlayIcon(false);
+requestAnimationFrame(tick);
+init();
+</script>
+</body>
+</html>
