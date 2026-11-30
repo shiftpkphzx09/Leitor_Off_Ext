@@ -110,3 +110,7 @@ O guia de uso completo, em linguagem mais simples, está em [LEIA-ME.md](LEIA-ME
 
 - Vozes [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (Apache-2.0)
 - Vozes Piper cadu/faber via [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (CC0)
+
+## Licença
+
+O código deste projeto está sob a licença [MIT](LICENSE). Os modelos de voz têm licenças próprias (veja Créditos).
